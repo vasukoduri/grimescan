@@ -310,3 +310,42 @@ def test_report_html_escapes_values():
     rows[2]["city"] = "<script>alert(1)</script>"
     html = scan(rows).to_html()
     assert "<script>alert" not in html and "&lt;script&gt;" in html
+
+
+def test_identifiers_in_typed_and_status_columns():
+    # a status column of "ok" must not turn into state codes, and identifiers in it or in a name
+    # column are personal data (high), not out-of-place values
+    rows = base_rows()
+    for row in rows:
+        row["notes"] = "ok"
+    rows[5]["notes"] = "cust SSN 512-34-8876"
+    rows[9]["notes"] = "card 4111 1111 1111 1111"
+    rows[15]["name"] = "512-34-8877"
+    r = scan(rows)
+    pii = [i for i in r.issues if i.check == "pii_in_free_text"]
+    assert {c for i in pii for c in i.columns} == {"notes", "name"}
+    assert all(i.severity == "high" for i in pii)
+    assert not [i for i in r.issues if i.check == "type_mismatch" and set(i.columns) & {"notes", "name"}]
+    blob = r.to_json() + r.to_html()
+    assert "512-34-8876" not in blob and "512-34-8877" not in blob and "4111 1111 1111 1111" not in blob
+
+
+def test_scattered_gaps_in_complete_column():
+    rows = base_rows()
+    rows[10]["email"] = ""
+    rows[20]["email"] = None
+    r = scan(rows)
+    gap = issue(r, "scattered_gaps")
+    assert gap.columns == ["email"] and gap.count == 2 and gap.severity == "low"
+    assert "scattered_gaps" not in checks(scan(base_rows()))
+
+
+def test_counter_ids_are_not_lost_leading_zeros():
+    rows = base_rows(n=400)
+    for k, row in enumerate(rows):
+        row["txn_id"] = str(k * 25)  # 0, 25, ... 9975: a counter, short values are just small numbers
+        row["account_number"] = f"{random.Random(k).randint(0, 99999999):08d}"
+    rows[7]["account_number"] = "4521"  # from 00004521
+    r = scan(rows)
+    zeros = [i for i in r.issues if "leading zeros" in i.title]
+    assert [i.columns for i in zeros] == [["account_number"]]

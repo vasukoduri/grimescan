@@ -6,6 +6,7 @@ import re
 
 from ..model import Check
 from ..semantics import NULL_TOKENS, RE, describe, fits, to_float
+from .sensitive import find_pii
 
 SPECIFIC = {
     "email",
@@ -190,6 +191,8 @@ class TypeMismatch(Check):
             return  # reported as a placeholder
         if label == "us_zip" and v.isdigit() and 3 <= len(v) < 5:
             return  # reported as lost leading zeros
+        if find_pii(v):
+            return  # reported as personal data by pii_in_free_text
         self.ctx.row_mismatches += 1
         looks = describe(v)
         k = self.kinds[j]

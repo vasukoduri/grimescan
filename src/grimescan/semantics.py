@@ -337,8 +337,8 @@ def infer_column_type(name: str, values: list[str], threshold: float = 0.8) -> C
             continue
         if label == "us_zip" or label == "phone" or label == "boolean" and shares.get("integer", 0) >= threshold:
             continue  # without a name hint these are just numbers
-        if label == "us_state" and len(set(vals)) < 3:
-            continue
+        if label == "us_state" and len({v.upper() for v in vals if fits("us_state", v)}) < 3:
+            continue  # "ok"/"OK" repeated is a status word, not Oklahoma
         if label == "person_name" and not any(h in lname for h in NAME_HINTS["person_name"]):
             continue
         return ColumnType(label, share, shares)

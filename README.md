@@ -35,7 +35,7 @@ It runs as **two streaming passes with constant memory**, so the file never has 
 ## Contents
 
 - [Quick start](#quick-start)
-- [What it finds](#what-it-finds): 35 checks in 7 categories
+- [What it finds](#what-it-finds): 36 checks in 7 categories
 - [Python API](#python-api)
 - [Command line](#command-line)
 - [Reports](#reports)
@@ -90,6 +90,7 @@ Every check is on by default. None of them needs configuration.
 |---|---|
 | `high_missing_rate` | Columns that are almost empty, or have a high share of missing values |
 | `whitespace_only` | Values that look filled in but are only spaces, tabs or other blank characters |
+| `scattered_gaps` | A few empty values in a column that is otherwise at least 95% filled, usually a required field that slipped |
 | `disguised_nulls` | `N/A`, `null`, `unknown`, `-`, numeric sentinels like `-1` or `9999`, dates like `1900-01-01` |
 | `mostly_empty_rows` | Rows where at least half the fields are missing in an otherwise well-filled dataset |
 | `missing_together` | Columns that go missing in the same rows: usually one broken join, source or form section |
@@ -151,7 +152,7 @@ Every check is on by default. None of them needs configuration.
 
 | Check | What it catches |
 |---|---|
-| `pii_in_free_text` | SSNs, card numbers and IBANs typed into notes and comments, where masking and access controls don't reach |
+| `pii_in_free_text` | SSNs, card numbers and IBANs typed into notes and comments, or into the wrong column (an SSN in a name field), where masking and access controls don't reach |
 | `secrets` | AWS keys, GitHub/Stripe/Slack tokens, private keys, passwords in connection strings |
 | `unmasked_card_numbers` | Luhn-valid card numbers with a real network prefix stored in clear (PCI DSS) |
 

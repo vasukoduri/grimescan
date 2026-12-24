@@ -77,6 +77,51 @@ class WhitespaceOnly(Check):
         ]
 
 
+class ScatteredGaps(Check):
+    id = "scattered_gaps"
+    category = "missing"
+    title = "Gaps in otherwise complete columns"
+    description = (
+        "A few empty values in a column that is at least 95% filled, such as a handful of blank emails in a "
+        "customer table. Too few to count as a high missing rate, but usually a required field that slipped."
+    )
+    needs_rows = True
+
+    def prepare(self, ctx):
+        super().prepare(ctx)
+        n = ctx.n_rows
+        self.targets = [p.index for p in ctx.profiles if n >= 20 and p.nulls and p.missing / n < 0.05]
+        self.half = (len(ctx.header) + 1) // 2
+        self.c = {j: self.collector() for j in self.targets}
+
+    def row(self, i, values, field_count):
+        if not self.targets:
+            return
+        if sum(1 for v in values if v is None or not v.strip()) >= self.half:
+            return  # reported as a mostly empty row
+        for j in self.targets:
+            if j < len(values) and (values[j] is None or values[j] == ""):
+                self.c[j].add(i, self.ctx.header[j], "", "empty value", "fill in or confirm the field is optional")
+
+    def finish(self):
+        out = []
+        for j, c in self.c.items():
+            if c.count:
+                p = self.ctx.profiles[j]
+                filled = 1 - p.missing / max(1, self.ctx.n_rows)
+                out.append(
+                    self.issue(
+                        "low",
+                        f"Gaps in `{p.name}`",
+                        f"{c.count:,} row(s) have no value in `{p.name}`, although the column is {filled:.1%} "
+                        "filled, so these look like gaps in a required field.",
+                        [p.name],
+                        c,
+                    )
+                )
+        return out
+
+
 class DisguisedNulls(Check):
     id = "disguised_nulls"
     category = "missing"
@@ -391,6 +436,7 @@ def _ex(row, note):
 CHECKS = [
     MissingValues,
     WhitespaceOnly,
+    ScatteredGaps,
     DisguisedNulls,
     MostlyEmptyRows,
     MissingTogether,

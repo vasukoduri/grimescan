@@ -9,7 +9,7 @@ without you writing any rules first::
     report.save("grimescan-report")
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from .model import CATEGORIES, Example, Issue  # noqa: E402
 from .profile import ScanOptions  # noqa: E402

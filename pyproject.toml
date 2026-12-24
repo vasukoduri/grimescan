@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "grimescan"
-version = "0.1.0"
+version = "0.1.1"
 description = "Find the grime in huge datasets without writing rules: missing and disguised nulls, duplicates, wrong values, values that don't belong, broken rows and leaked sensitive data, in one streaming pass."
 readme = "README.md"
 license = "Apache-2.0"
