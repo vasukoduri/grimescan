@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "grimescan: Rule-Free Data Quality Scanning for Large Datasets"
+authors:
+  - family-names: Koduri
+    given-names: Vasu
+version: 0.1.1
+date-released: 2026-12-25
+repository-code: https://github.com/vasukoduri/grimescan
+url: https://pypi.org/project/grimescan/
+license: Apache-2.0
+abstract: >-
+  Finds missing and disguised nulls, duplicates, wrong values, values that don't belong, broken rows, impossible numbers and leaked personal data in large datasets without user-written rules, using streaming passes with constant memory.
+keywords:
+  - data-quality
+  - data-validation
+  - data-cleaning
+  - pandas
+  - polars
+  - data-engineering
+  - profiling

@@ -8,7 +8,9 @@ Missing and disguised nulls · duplicates and near-duplicates · wrong values ·
 broken rows · impossible numbers · leaked SSNs, card numbers and API keys
 
 [![CI](https://github.com/vasukoduri/grimescan/actions/workflows/ci.yml/badge.svg)](https://github.com/vasukoduri/grimescan/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/grimescan.svg)](https://pypi.org/project/grimescan/)
+[![PyPI](https://img.shields.io/pypi/v/grimescan)](https://pypi.org/project/grimescan/)
+[![Downloads](https://static.pepy.tech/badge/grimescan/month)](https://pepy.tech/project/grimescan)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/vasukoduri/grimescan/blob/main/notebooks/quickstart.ipynb)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green.svg)](LICENSE)
 
@@ -32,8 +34,21 @@ It runs as **two streaming passes with constant memory**, so the file never has 
 <br><sub>The HTML report for the built-in demo dataset (<code>grimescan demo</code>)</sub>
 </div>
 
+## Try it in 30 seconds
+
+```bash
+pip install grimescan
+grimescan demo
+```
+
+<p align="center"><img src="docs/demo.gif" alt="grimescan scanning a demo file with 25 kinds of planted problems" width="860"></p>
+
+No setup: the demo generates a messy customer file, scans it and checks what it found. Prefer a notebook? [Open the quick start in Google Colab](https://colab.research.google.com/github/vasukoduri/grimescan/blob/main/notebooks/quickstart.ipynb).
+
 ## Contents
 
+- [Try it in 30 seconds](#try-it-in-30-seconds)
+- [How is grimescan different?](#how-is-grimescan-different)
 - [Quick start](#quick-start)
 - [What it finds](#what-it-finds): 36 checks in 7 categories
 - [Python API](#python-api)
@@ -43,6 +58,14 @@ It runs as **two streaming passes with constant memory**, so the file never has 
 - [How it works](#how-it-works)
 - [Performance](#performance)
 - [Limits](#limits)
+- [Citation](#citation)
+
+## How is grimescan different?
+
+| Tool | What it focuses on | How grimescan relates |
+|---|---|---|
+| [Great Expectations](https://github.com/great-expectations/great_expectations), [pandera](https://github.com/unionai-oss/pandera), [Soda](https://github.com/sodadata/soda-core) | Checking data against rules and expectations you write | grimescan needs no rules: it works out what each column should contain and reports what doesn't fit. Use it to find problems in new data, then encode the ones that matter as rules. |
+| [ydata-profiling](https://github.com/ydataai/ydata-profiling) | Profiles and summary statistics | grimescan reports concrete problems with example rows, severities, a quality score and a fix list, and streams files too large for memory. |
 
 ## Quick start
 
@@ -294,6 +317,19 @@ grimescan is a fast first look, not a contract.
 ## Contributing
 
 New checks, file formats and type recognizers are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Please report security issues privately, as described in [SECURITY.md](SECURITY.md).
+
+## Citation
+
+If you use grimescan in research, please cite it. GitHub's **Cite this repository** button (from [`CITATION.cff`](CITATION.cff)) gives APA and BibTeX; or use:
+
+```bibtex
+@software{koduri_grimescan_2026,
+  author  = {Koduri, Vasu},
+  title   = {grimescan: Rule-Free Data Quality Scanning for Large Datasets},
+  year    = {2026},
+  url     = {https://github.com/vasukoduri/grimescan}
+}
+```
 
 ## License
 
