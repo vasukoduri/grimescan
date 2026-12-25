@@ -192,7 +192,10 @@ class ExcelDamage(Check):
                 lens[len(v)] = lens.get(len(v), 0) + 1
             main = max(lens, key=lens.get)
             leading = sum(1 for v in digits if v.startswith("0")) / len(digits)
-            hint = re.search(r"zip|postal|code|id\b|_id|number|no\b|acct|account|sku|ssn", p.name, re.I)
+            # Values alone can't tell 0..999999 counters from zero-padded codes that lost their zeros, so
+            # without visible leading zeros only names that mean "fixed-width code" count. Generic id/number
+            # columns (txn_id, order_no) are usually counters and need leading zeros in the data itself.
+            hint = re.search(r"zip|postal|code|acct|account|routing|sku|ssn|fips|npi", p.name, re.I)
             if main >= 3 and lens[main] >= 0.8 * len(digits) and (leading >= 0.05 or hint):
                 self.zero_len[p.index] = main
                 self.zeros[p.index] = self.collector()

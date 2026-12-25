@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1
+
+Fixes found by testing 0.1.0 on independent data.
+
+- **Sensitive data in the wrong column is now reported as sensitive.** SSNs, card numbers and IBANs are found in any column where they don't fit the column's type (an SSN typed into a name field), not only in free-text columns, and are reported once as high-severity personal data instead of as out-of-place values. Well-known fake SSNs such as 123-45-6789 stay reported as placeholders.
+- **Status columns are no longer mistaken for state codes.** A column of "ok"/"OK" values was typed as state codes (Oklahoma), which hid identifiers in it from the sensitive-data check. State codes now need at least three distinct codes.
+- **New check `scattered_gaps`** (low): a few empty values in a column that is otherwise at least 95% filled. These were not reported before because they are far below the missing-rate threshold.
+- **No more "lost leading zeros" on counter IDs.** Columns such as `txn_id` or `order_no` holding 0, 1, ... 999999 were flagged at high severity. Without leading zeros visible in the data, only names that mean a fixed-width code (zip, postal, account, routing, sku, ssn, code...) are checked now.
+
 ## 0.1.0
 
 First release.

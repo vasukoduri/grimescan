@@ -5,12 +5,13 @@ from __future__ import annotations
 import re
 
 from ..model import Check
-from ..semantics import card_number_valid, digits_only, iban_valid, ssn_plausible
+from ..semantics import card_number_valid, digits_only, fits, iban_valid, ssn_plausible
 
 SSN_IN_TEXT = re.compile(r"(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])")
 CARD_IN_TEXT = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
 IBAN_IN_TEXT = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b")
 EMAIL_IN_TEXT = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+NINE_DIGITS = re.compile(r"(?:\D*\d){9}")  # every SSN, card number and IBAN has at least nine digits
 
 SECRETS = [
     ("AWS access key", re.compile(r"\b(AKIA|ASIA)[0-9A-Z]{16}\b")),
@@ -30,6 +31,35 @@ SECRETS = [
 ]
 
 
+#: column types where an identifier is the expected content; other checks cover those columns
+IDENTIFIER_TYPES = {"ssn", "card_number", "iban"}
+#: well-known fake SSNs, reported as placeholders instead
+FAKE_SSNS = {"123-45-6789", "111-11-1111", "999-99-9999", "000-00-0000"}
+FREE_TEXT_TYPES = {"text", "word"}
+
+
+def find_pii(v: str) -> tuple[str, str] | None:
+    """The first SSN, card number or IBAN inside ``v``, as ``(kind, matched text)``."""
+    if len(v) < 9 or sum(ch.isdigit() for ch in v) < 9:
+        return None
+    for m in SSN_IN_TEXT.finditer(v):
+        if ssn_plausible(m.group(0)) and m.group(0) not in FAKE_SSNS:
+            return ("SSN", m.group(0))
+    for m in CARD_IN_TEXT.finditer(v):
+        if card_number_valid(m.group(0)):
+            return ("card number", m.group(0))
+    for m in IBAN_IN_TEXT.finditer(v):
+        if iban_valid(m.group(0)):
+            return ("IBAN", m.group(0))
+    return None
+
+
+def whole_value_card(v: str) -> bool:
+    """The whole value is a card number (reported by :class:`UnmaskedCards`)."""
+    d = digits_only(v)
+    return 13 <= len(v) <= 23 and 13 <= len(d) <= 19 and len(d) >= len(v) - 4 and card_number_valid(d)
+
+
 def mask(value: str) -> str:
     """Keep the shape and the last four characters; hide the rest."""
     v = value.strip()
@@ -45,33 +75,25 @@ class PIIInText(Check):
     title = "Personal data hidden in free-text columns"
     description = (
         "SSNs, card numbers and IBANs typed into notes, comments and description fields, where nobody "
-        "expects them, so they escape masking and access controls."
+        "expects them, so they escape masking and access controls. Also covers identifiers that turn up "
+        "in other columns, such as an SSN typed into a name field."
     )
 
     def prepare(self, ctx):
         super().prepare(ctx)
-        self.columns = [p.index for p in ctx.profiles if p.ctype.label in ("text", "word") and p.non_null]
+        self.columns = [p.index for p in ctx.profiles if p.ctype.label not in IDENTIFIER_TYPES and p.non_null]
         self.c = {j: self.collector() for j in self.columns}
         self.kinds: dict[int, dict[str, int]] = {j: {} for j in self.columns}
 
     def value(self, j, raw, v, i):
-        if len(v) < 9 or sum(ch.isdigit() for ch in v) < 9:
-            return
-        found = None
-        for m in SSN_IN_TEXT.finditer(v):
-            if ssn_plausible(m.group(0)):
-                found = ("SSN", m.group(0))
-                break
-        if not found:
-            for m in CARD_IN_TEXT.finditer(v):
-                if card_number_valid(m.group(0)):
-                    found = ("card number", m.group(0))
-                    break
-        if not found:
-            for m in IBAN_IN_TEXT.finditer(v):
-                if iban_valid(m.group(0)):
-                    found = ("IBAN", m.group(0))
-                    break
+        if len(v) < 9 or not NINE_DIGITS.match(v):
+            return  # too short or too few digits to hold an SSN, card number or IBAN
+        label = self.ctx.profiles[j].ctype.label
+        if label not in FREE_TEXT_TYPES:
+            # in a typed column only values that don't fit the type can hide an identifier
+            if fits(label, v) or whole_value_card(v):
+                return
+        found = find_pii(v)
         if found:
             kind, val = found
             k = self.kinds[j]
